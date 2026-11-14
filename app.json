@@ -13,7 +13,7 @@
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleURLTypes":[
+        "CFBundleURLTypes": [
           {
             "CFBundleURLSchemes": [
               "com.googleusercontent.apps.177259700447-g95a03da1ruq9vc6397of0csp4rlufi6",
@@ -60,7 +60,7 @@
       [
         "expo-share-intent",
         {
-          "iosActivationRules":{
+          "iosActivationRules": {
             "NSExtensionActivationSupportsImageWithMaxCount": 20,
             "NSExtensionActivationSupportsFileWithMaxCount": 20
           },
@@ -68,7 +68,7 @@
             "image/*",
             "application/pdf"
           ],
-          "androidMultiIntentFilters":[
+          "androidMultiIntentFilters": [
             "image/*",
             "application/pdf",
             "*/*"
@@ -81,7 +81,8 @@
           "photosPermission": "MedicalRecords needs access to photos you choose to upload.",
           "cameraPermission": "MedicalRecords needs camera access to capture medical documents."
         }
-      ]
+      ],
+      "expo-status-bar"
     ]
   }
 }

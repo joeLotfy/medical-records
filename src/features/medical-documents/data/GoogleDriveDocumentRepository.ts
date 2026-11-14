@@ -14,6 +14,8 @@ import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { connectGoogleDrive, getDriveAccesstoken } from "./GoogleDriveAuthService";
 import { MedicalDocumentRepository } from "../domain/MedicalDocumentRepository";
 import { auth } from "../../../infrastructure/firebase/firebaseApp";
+import { processUploadedDocument } from "../../AI/text-extraction/use-cases/ProcessUploadedDocument";
+import { File } from "expo-file-system";
 
 
 function mapDriveFile(file: GoogleDriveFile): MedicalDocument {
@@ -113,10 +115,36 @@ class GoogleDriveDocumentRepository implements MedicalDocumentRepository{
     }
 
 
+    //read local file and hand it to the extraction use case
+    private async startExtraction(
+        userId: string,
+        driveFileId: string,
+        uri: string,
+        mimeType: string,
+    ): Promise<void>{
+        try {
+            //read and convert to base64
+            const base64 = await new File(uri).base64();
+
+            await processUploadedDocument.execute({ userId, driveFileId, mimeType, base64 });
+
+        } catch (e) {
+            console.log("Extraction could not start:", e);
+        }
+    }
+
 
     async uploadDocument(uri: string, name: string, mimeType: string): Promise<MedicalDocument> {
+        
         const {accessToken, folderId} = await getDriveContext();
         const file = await uploadMedicalDocument(accessToken,folderId,uri,name,mimeType);
+
+        const userId = auth.currentUser?.uid
+
+        if(userId){
+            //no await cuz extraction works in background and upload doesn't wait it
+            this.startExtraction(userId, file.id, uri, mimeType);
+        }
 
         return mapDriveFile(file);
     }
