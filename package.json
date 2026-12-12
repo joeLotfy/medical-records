@@ -25,6 +25,7 @@
     "expo-sharing": "~58.0.23",
     "expo-status-bar": "~58.0.5",
     "firebase": "^13.1.0",
+    "npx": "^10.2.2",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",

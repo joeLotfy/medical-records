@@ -5,18 +5,22 @@ export class BackendExtractionRepository implements ExtractionRepository{
 
     constructor(
         private readonly baseUrl: string,
-        private readonly apiKey: string
+        private readonly getIdToken: () => Promise<string>,
+        // private readonly apiKey: string
     ) {}
 
-    async extract(file: { 
+    async extract(file: {
         mimeType: string; 
         base64: string; 
     }): Promise<ExtractedContent> {
+        const token = await this.getIdToken();
+        
         const res = await fetch(`${this.baseUrl}/extract`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "x-api-key": this.apiKey,
+                // "x-api-key": this.apiKey,
+                Authorization: `Bearer ${token}`,
             },
             body: JSON.stringify(file),
         });
