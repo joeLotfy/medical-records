@@ -27,10 +27,12 @@ export function HomeScreen(){
  return (
     <Screen>
       <View style={styles.container}>
-        <Text style={styles.eyebrow}>MEDICAL RECORDS</Text>
+        <Text style={styles.eyebrow}>I'M NOT SICK</Text>
 
-        <Text style={styles.title}>You're signed in!</Text>
-
+        <Text style={styles.title}>Welcome back!</Text>
+          <Text style={styles.subtitle}>
+          {user?.displayName ?? "we don't have your name, please fill it in your profile"}
+          </Text>
         <Text style={styles.subtitle}>
           Your account is working.
         </Text>

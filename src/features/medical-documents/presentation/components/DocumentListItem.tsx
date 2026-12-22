@@ -1,6 +1,6 @@
-
 import React from "react";
 import {
+    ActivityIndicator,
     View,
     Text,
     Pressable,
@@ -8,12 +8,13 @@ import {
 } from "react-native";
 
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { MedicalDocument } from "../../domain/MedicalDocument";
+import { MedicalDocument, isExtractionStuck } from "../../domain/MedicalDocument";
 
 interface Props {
     document: MedicalDocument;
     onOpen: () => void;
     onDelete: () => void;
+    onRetry: () => void;
 }
 
 function formatFileSize(size: number | null): string {
@@ -51,12 +52,46 @@ function getDocumentIcon(mimeType: string): keyof typeof MaterialCommunityIcons.
     return "file-document-outline";
 }
 
+//showing the AI extraction status under each file
+function ExtractionStatus({document}: {document: MedicalDocument}){
+    if (document.status === "failed" || isExtractionStuck(document)){
+        return(
+            <Text style={styles.statusFailed}>
+                Text Extraction for this file didn't finish. please tap the refresh icon to retry.
+            </Text>
+        );
+    }
+
+    if(document.status === "processing"){
+        return(
+            <View style={styles.statusRow}>
+                <ActivityIndicator size="small" color="#2563EB" />
+                <Text style={styles.statusProcessing}>
+                    Extracting Text.
+                </Text>
+            </View>
+        );
+    }
+
+    //done? then show file type
+    const documentType = document.content?.documentType;
+    return documentType ? (
+        <Text style={styles.statusDone} numberOfLines={1}>
+            {documentType}
+        </Text>
+    ) : null;
+}
+
+
+
 export function DocumentListItem({
     document,
     onOpen,
     onDelete,
+    onRetry,
 }: Props) {
     const date = new Date(document.createdTime).toLocaleDateString();
+    const needsRetry = document.status === "failed" || isExtractionStuck(document);
 
     return (
         <View style={styles.container}>
@@ -78,10 +113,27 @@ export function DocumentListItem({
                     <Text style={styles.metadata}>
                         {formatFileSize(document.size)} • {date}
                     </Text>
+
+                    <ExtractionStatus document={document} />
                 </View>
             </Pressable>
 
             <View style={styles.actions}>
+                { needsRetry && (
+                    <Pressable
+                        onPress={onRetry}
+                        style={styles.actionButton}
+                        accessibilityLabel={`Retry extraction for ${document.name}`}
+                    >
+                        <MaterialCommunityIcons 
+                            name="refresh"
+                            size={23}
+                            color="#D97706"
+                        />
+
+                    </Pressable>
+                )}
+
                 <Pressable
                     onPress={onOpen}
                     style={styles.actionButton}
@@ -148,4 +200,8 @@ const styles = StyleSheet.create({
     actionButton: {
         padding: 8,
     },
+    statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
+    statusProcessing: { fontSize: 12, color: "#2563EB" },
+    statusFailed: { fontSize: 12, color: "#DC2626", marginTop: 4 },
+    statusDone: { fontSize: 12, color: "#059669", marginTop: 4 },
 });

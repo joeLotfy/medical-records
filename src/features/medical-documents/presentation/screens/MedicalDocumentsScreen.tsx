@@ -1,4 +1,3 @@
-
 import React from "react";
 
 import {
@@ -23,21 +22,18 @@ export function MedicalDocumentsScreen() {
         documents,
         isLoading,
         isUploading,
-        isConnected,
-        connectedEmail,
         error,
-        connectDrive,
         uploadDocument,
         deleteDocument,
         openDocument,
         loadDocuments,
-        disconnectDrive,
+        retryExtraction,
     } = useMedicalDocuments();
 
-    function confirmDelete(documentId: string, name: string) {
+    function confirmDelete(documentId:string, name:string) {
         Alert.alert(
             "Delete document",
-            `Are you sure you want to permanently delete "${name}" from Google Drive?`,
+            `Are you sure you want to permanently delete "${name}"`,
             [
                 {
                     text: "Cancel",
@@ -54,101 +50,12 @@ export function MedicalDocumentsScreen() {
         );
     }
 
-    function confirmDisconnect() {
-        Alert.alert(
-            "Disconnect Google Drive",
-            "Your documents will remain in Google Drive, but this app will no longer manage them until you reconnect.",
-            [
-                {
-                    text: "Cancel",
-                    style: "cancel",
-                },
-                {
-                    text: "Disconnect",
-                    style: "destructive",
-                    onPress: () => {
-                        void disconnectDrive();
-                    },
-                },
-            ]
-        );
-    }
-
-    if (isLoading && !isConnected) {
-        return (
-            <SafeAreaView style={styles.centered}>
-                <ActivityIndicator size="large" color="#2563EB" />
-                <Text style={styles.loadingText}>
-                    Checking Google Drive connection...
-                </Text>
-            </SafeAreaView>
-        );
-    }
-
-    if (!isConnected) {
-        return (
-            <SafeAreaView style={styles.container}>
-                <View style={styles.connectionContainer}>
-                    <MaterialCommunityIcons
-                        name="google-drive"
-                        size={76}
-                        color="#2563EB"
-                    />
-
-                    <Text style={styles.title}>
-                        Connect Google Drive
-                    </Text>
-
-                    <Text style={styles.description}>
-                        Connect your Google account to store and manage
-                        your medical documents securely in your own Drive.
-                    </Text>
-
-                    {error && (
-                        <Text style={styles.errorText}>{error}</Text>
-                    )}
-
-                    <Pressable
-                        style={styles.primaryButton}
-                        onPress={() => void connectDrive()}
-                        disabled={isLoading}
-                    >
-                        {isLoading ? (
-                            <ActivityIndicator color="#FFFFFF" />
-                        ) : (
-                            <Text style={styles.primaryButtonText}>
-                                Connect Google Drive
-                            </Text>
-                        )}
-                    </Pressable>
-                </View>
-            </SafeAreaView>
-        );
-    }
+    const isFirstLoad = isLoading && documents.length === 0;
 
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.header}>
-                <View>
-                    <Text style={styles.title}>
-                        Medical Documents
-                    </Text>
-
-                    <Text style={styles.accountText}>
-                        Connected: {connectedEmail}
-                    </Text>
-                </View>
-
-                <Pressable
-                    onPress={confirmDisconnect}
-                    style={styles.disconnectButton}
-                >
-                    <MaterialCommunityIcons
-                        name="link-off"
-                        size={21}
-                        color="#DC2626"
-                    />
-                </Pressable>
+                <Text style={styles.title}>Medical Documents</Text>
             </View>
 
             {error && (
@@ -158,19 +65,14 @@ export function MedicalDocumentsScreen() {
             )}
 
             <Pressable
-                style={[
-                    styles.uploadButton,
-                    isUploading && styles.disabledButton,
-                ]}
+                style={[styles.uploadButton, isUploading && styles.disabledButton]}
                 onPress={() => void uploadDocument()}
                 disabled={isUploading}
             >
                 {isUploading ? (
                     <>
                         <ActivityIndicator color="#FFFFFF" />
-                        <Text style={styles.primaryButtonText}>
-                            Uploading document...
-                        </Text>
+                        <Text style={styles.primaryButtonText}>Uploading document...</Text>
                     </>
                 ) : (
                     <>
@@ -179,29 +81,20 @@ export function MedicalDocumentsScreen() {
                             size={23}
                             color="#FFFFFF"
                         />
-                        <Text style={styles.primaryButtonText}>
-                            Upload Document
-                        </Text>
+                        <Text style={styles.primaryButtonText}>Upload Document</Text>
                     </>
                 )}
             </Pressable>
 
             <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>
-                    Your Documents
-                </Text>
-
-                <Text style={styles.documentCount}>
-                    {documents.length} files
-                </Text>
+                <Text style={styles.sectionTitle}>Your Documents</Text>
+                <Text style={styles.documentCount}>{documents.length} files</Text>
             </View>
 
-            {isLoading ? (
+            {isFirstLoad ? (
                 <View style={styles.centered}>
                     <ActivityIndicator size="large" color="#2563EB" />
-                    <Text style={styles.loadingText}>
-                        Loading documents...
-                    </Text>
+                    <Text style={styles.loadingText}>Loading documents...</Text>
                 </View>
             ) : (
                 <FlatList
@@ -211,9 +104,8 @@ export function MedicalDocumentsScreen() {
                         <DocumentListItem
                             document={item}
                             onOpen={() => void openDocument(item)}
-                            onDelete={() =>
-                                confirmDelete(item.id, item.name)
-                            }
+                            onDelete={() => confirmDelete(item.id, item.name)}
+                            onRetry={() => void retryExtraction(item.id)}
                         />
                     )}
                     contentContainerStyle={styles.listContent}
@@ -230,14 +122,9 @@ export function MedicalDocumentsScreen() {
                                 size={58}
                                 color="#9CA3AF"
                             />
-
-                            <Text style={styles.emptyTitle}>
-                                No documents yet
-                            </Text>
-
+                            <Text style={styles.emptyTitle}>No documents yet</Text>
                             <Text style={styles.emptyDescription}>
-                                Upload your first medical document
-                                to see it here.
+                                Upload your first medical document to see it here.
                             </Text>
                         </View>
                     }
@@ -246,6 +133,8 @@ export function MedicalDocumentsScreen() {
         </SafeAreaView>
     );
 }
+
+
 
 const styles = StyleSheet.create({
     container: {
@@ -264,38 +153,11 @@ const styles = StyleSheet.create({
         marginTop: 12,
         color: "#6B7280",
     },
-    connectionContainer: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: 20,
-    },
     title: {
         fontSize: 23,
         fontWeight: "700",
         color: "#111827",
         marginTop: 12,
-    },
-    description: {
-        textAlign: "center",
-        color: "#6B7280",
-        fontSize: 14,
-        lineHeight: 22,
-        marginTop: 12,
-        marginBottom: 25,
-    },
-    accountText: {
-        color: "#6B7280",
-        fontSize: 12,
-        marginTop: 5,
-    },
-    primaryButton: {
-        backgroundColor: "#2563EB",
-        paddingVertical: 15,
-        paddingHorizontal: 24,
-        borderRadius: 10,
-        minWidth: 220,
-        alignItems: "center",
     },
     primaryButtonText: {
         color: "#FFFFFF",
@@ -307,9 +169,6 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
         marginBottom: 22,
-    },
-    disconnectButton: {
-        padding: 10,
     },
     uploadButton: {
         backgroundColor: "#2563EB",

@@ -2,11 +2,11 @@
 
 
 import * as FileSystem from "expo-file-system/legacy";
-
+import {auth} from "../../infrastructure/firebase/firebaseApp"
 import { IncomingSharedFile } from "./IncomingSharedFile";
 
 import { medicalDocumentRepository } from
-    "../../features/medical-documents/data/GoogleDriveDocumentRepository";
+    "../../features/medical-documents/data/BackendMedicalDocumentRepository";
 
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
 
@@ -105,13 +105,15 @@ async function copyToAppCache(
 export async function uploadSharedFiles(
     files: IncomingSharedFile[]
 ): Promise<SharedFileImportResult> {
-
+    
+    await auth.authStateReady();
     const connected =
-        await medicalDocumentRepository.isDriveConnected();
+        // await medicalDocumentRepository.isDriveConnected();
+        Boolean(auth.currentUser);
 
     if (!connected) {
         throw new Error(
-            "Google Drive is not connected. Connect your Drive account before importing documents."
+            "you seem not logged in, sign in before importing documents."
         );
     }
 
